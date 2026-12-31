@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.clevocc.ControlCenter
+Exec=/usr/libexec/clevo-cc/clevo-ccd
+User=root
+SystemdService=clevo-ccd.service

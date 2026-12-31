@@ -1,0 +1,35 @@
+[package]
+name = "clevo-control-center-backend"
+version = "1.2.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "Clevo Control Center daemon, CLI and hardware backend for keyboard backlight control on Linux"
+repository = "https://github.com/maxy618/clevo-control-center"
+authors = ["Clevo Control Center contributors"]
+
+[lib]
+name = "clevo_cc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "clevo-ccd"
+path = "src/bin/clevo-ccd.rs"
+
+[[bin]]
+name = "clevo-cc-cli"
+path = "src/bin/clevo-cc-cli.rs"
+
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = { version = "6", default-features = false, features = ["tokio", "proxy", "service"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
+libc = "0.2"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+panic = "abort"

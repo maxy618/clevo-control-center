@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Service (Rust tests + clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Install dbus-daemon
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dbus
+      - name: Format check
+        run: cargo fmt --manifest-path backend/Cargo.toml -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
+      - name: Tests (unit + fake-sysfs + private D-Bus end-to-end)
+        run: cargo test --manifest-path backend/Cargo.toml --locked
+      - name: Release build
+        run: cargo build --manifest-path backend/Cargo.toml --release --locked
+
+  driver:
+    name: Kernel modules (Fedora headers)
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools and kernel headers
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc make bc bison flex elfutils-libelf-devel openssl-devel \
+            kernel-devel kernel-headers
+      - name: Build modules against installed kernel-devel tree
+        run: |
+          KDIR="$(find /usr/src/kernels -mindepth 1 -maxdepth 1 -type d | head -n1)"
+          echo "Building against $KDIR"
+          make -C driver KDIR="$KDIR" -j"$(nproc)"
+          for m in clevo_cc_core clevo_cc_acpi clevo_cc_wmi clevo_cc_uniwill; do
+            test -f "driver/$m.ko"
+            modinfo "driver/$m.ko" | grep -E '^(description|alias)' | head -n 5
+          done
+          make -C driver KDIR="$KDIR" clean
+
+  installer:
+    name: Installer scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bash syntax check
+        run: |
+          bash -n install.sh
+          bash -n scripts/install.sh
+          bash -n scripts/uninstall.sh
+          bash -n scripts/build-release.sh
+      - name: ShellCheck
+        run: shellcheck -S warning install.sh scripts/install.sh scripts/uninstall.sh scripts/build-release.sh || true

@@ -1,0 +1,26 @@
+[Unit]
+Description=Clevo Control Center daemon (keyboard backlight and hotkeys)
+Documentation=https://github.com/maxy618/clevo-control-center
+After=local-fs.target systemd-udevd.service
+Wants=dbus.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/clevo-cc/clevo-ccd
+Restart=always
+RestartSec=2
+# The daemon needs root to write LED sysfs attributes and read /dev/input.
+User=root
+# /sys stays writable (exempt from ProtectSystem=strict); everything else is
+# read-only apart from the daemon's own state directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/clevo-cc
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

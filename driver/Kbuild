@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0+
+obj-m += clevo_cc_core.o
+obj-m += clevo_cc_acpi.o
+obj-m += clevo_cc_wmi.o
+obj-m += clevo_cc_uniwill.o
